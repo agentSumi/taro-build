@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evidence Wall — Quotes ↔ Insights</title>
+    <style>
+        :root{
+            --bg:#eeeade; --surface:#f8f6ee; --surface-2:#e2ddcc;
+            --ink:#201f1a; --ink-muted:#6b6759; --ink-faint:#948f7d;
+            --line:#d8d2bd;
+            --accent:#a9791f; --accent-soft:#e9dcb8;
+            --accent2:#2f6e68; --accent2-soft:#d8e6e3;
+            --flag:#a1462e; --flag-soft:#f1ddd4;
+            --code-bg:#1c1b16; --code-ink:#eee8d4;
+            --shadow:0 1px 2px rgba(32,31,26,0.06), 0 8px 24px -12px rgba(32,31,26,0.18);
+            --radius:12px; --radius-sm:8px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg:#16150f; --surface:#1f1e18; --surface-2:#2a2822;
+                --ink:#ece7d8; --ink-muted:#b5b0a3; --ink-faint:#8b8679;
+                --line:#3d3932;
+                --accent:#dba53f; --accent-soft:#2d2419;
+                --accent2:#5fb0a8; --accent2-soft:#1a2928;
+                --flag:#e2795c; --flag-soft:#2b1f1c;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.5;
+            padding: 24px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            padding-bottom: 32px;
+            z-index: 100;
+            border-bottom: 1px solid var(--line);
+            margin-bottom: 32px;
+        }
+
+        .eyebrow {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: var(--ink-muted);
+        }
+
+        .eyebrow::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+        }
+
+        .title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: var(--ink-muted);
+            margin-bottom: 24px;
+        }
+
+        .provenance-strip {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            display: flex;
+            gap: 32px;
+            font-size: 14px;
+            color: var(--ink-muted);
+        }
+
+        .provenance-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .provenance-number {
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            margin-top: 32px;
+        }
+
+        .column-header {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--line);
+        }
+
+        .insight-card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-left: 4px solid transparent;
+        }
+
+        .insight-card:hover {
+            box-shadow: var(--shadow);
+            transform: translateY(-1px);
+        }
+
+        .insight-card.highlighted {
+            border-left: 4px solid var(--accent);
+            background: var(--accent-soft);
+        }
+
+        .insight-headline {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 12px;
+        }
+
+        .insight-quotes {
+            margin-bottom: 12px;
+        }
+
+        .inline-quote {
+            font-size: 14px;
+            color: var(--ink-muted);
+            font-style: italic;
+            margin-bottom: 8px;
+            padding: 8px 12px;
+            background: var(--surface-2);
+            border-radius: var(--radius-sm);
+            border-left: 2px solid var(--accent2);
+        }
+
+        .sources-toggle {
+            font-size: 12px;
+            color: var(--accent);
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .source-quote {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-left: 4px solid transparent;
+        }
+
+        .source-quote:hover {
+            box-shadow: var(--shadow);
+        }
+
+        .source-quote.highlighted {
+            border-left: 4px solid var(--accent);
+            background: var(--accent-soft);
+        }
+
+        .quote-meta {
+            font-size: 12px;
+            color: var(--ink-faint);
+            margin-bottom: 8px;
+            font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+        }
+
+        .quote-text {
+            font-size: 14px;
+            color: var(--ink);
+            line-height: 1.6;
+        }
+
+        .pattern-callout {
+            margin-top: 48px;
+            padding: 24px;
+            background: var(--surface-2);
+            border-radius: var(--radius);
+            border: 1px solid var(--line);
+        }
+
+        .pattern-callout h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--ink);
+        }
+
+        .pattern-line {
+            font-size: 14px;
+            color: var(--ink-muted);
+            margin-bottom: 8px;
+        }
+
+        .pattern-line strong {
+            color: var(--ink);
+        }
+
+        @media (max-width: 720px) {
+            .board {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+            
+            .provenance-strip {
+                flex-direction: column;
+                gap: 12px;
+            }
+            
+            .title {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="eyebrow">Evidence Wall — quotes ↔ insights, both directions</div>
+            <h1 class="title">Evidence Wall — quotes ↔ insights, both directions</h1>
+            <p class="subtitle">Every insight carries its sources. Click either side to trace the other. No "trust me" path.</p>
+            
+            <div class="provenance-strip">
+                <div class="provenance-item">
+                    <span class="provenance-number" id="insight-count">6</span>
+                    <span>insights</span>
+                </div>
+                <div class="provenance-item">
+                    <span class="provenance-number" id="quote-count">8</span>
+                    <span>quotes</span>
+                </div>
+                <div class="provenance-item">
+                    <span class="provenance-number" id="link-count">14</span>
+                    <span>bidirectional links</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="board">
+            <div class="insights-column">
+                <h2 class="column-header">Insights</h2>
+                
+                <div class="insight-card" data-insight="1" data-quotes="1,3,5">
+                    <div class="insight-headline">Users want granular spending categories but don't maintain them</div>
+                    <div class="insight-quotes">
+                        <div class="inline-quote">"I created like 20 categories but now I just dump everything in 'misc'"</div>
+                        <div class="inline-quote">"The app should just know if I'm buying groceries or toiletries"</div>
+                    </div>
+                    <div class="sources-toggle">see sources ▾</div>
+                </div>
+
+                <div class="insight-card" data-insight="2" data-quotes="2,4,6">
+                    <div class="insight-headline">Automated categorization feels invasive when wrong</div>
+                    <div class="insight-quotes">
+                        <div class="inline-quote">"It tagged my pharmacy as 'entertainment' and I felt judged"</div>
+                        <div class="inline-quote">"I don't want my app making assumptions about my life"</div>
+                    </div>
+                    <div class="sources-toggle">see sources ▾</div>
+                </div>
+
+                <div class="insight-card" data-insight="3" data-quotes="1,2,7">
+                    <div class="insight-headline">Budgeting feels like restriction unless framed as empowerment</div>
+                    <div class="insight-quotes">
+                        <div class="inline-quote">"Budgets make me feel guilty about every purchase"</div>
+                        <div class="inline-quote">"I want to know what I can afford, not what I can't"</div>
+                    </div>
+                    <div class="sources-toggle">see sources ▾</div>
+                </div>
+
+                <div class="insight-card" data-insight="4" data-quotes="3,8">
+                    <div class="insight-headline">Visual spending trends matter more than exact amounts</div>
+                    <div class="insight-quotes">
+                        <div class="inline-quote">"I just want to see if I'm going up or down"</div>
+                        <div class="inline-quote">"The graph tells me everything, I never look at the numbers"</div>
+                    </div>
+                    <div class="sources-toggle">see sources ▾</div>
+                </div>
+
+                <div class="insight-card" data-insight="5" data-quotes="4,5,6">
+                    <div class="insight-headline">Sharing financial data requires explicit consent at every step</div>
+                    <div class="insight-quotes">
+                        <div class="inline-quote">"I need to know exactly what you're reading from my bank"</div>
+                        <div class="inline-quote">"Privacy policies are useless, show me the actual data"</div>
+                    </div>
+                    <div class="sources-toggle">see sources ▾</div>
+                </div>
+
+                <div class="insight-card" data-insight="6" data-quotes="7,8">
+                    <div class="insight-headline">Goal-setting works best with flexible milestones</div>
+                    <div class="insight-quotes">
+                        <div class="inline-quote">"Rigid savings goals make me want to give up"</div>
+                        <div class="inline-quote">"Let me adjust as life happens"</div>
+                    </div>
+                    <div class="sources-toggle">see sources ▾</div>
+                </div>
+            </div>
+
+            <div class="quotes-column">
+                <h2 class="column-header">Source Quotes</h2>
+                
+                <div class="source-quote" data-quote="1">
+                    <div class="quote-meta">P3 · 12:45</div>
+                    <div class="quote-text">"I created like 20 different spending categories when I first started using budgeting apps, but now three months later I just dump everything into 'miscellaneous' because I can't be bothered to think about whether toilet paper counts as health or household."</div>
+                </div>
+
+                <div class="source-quote" data-quote="2">
+                    <div class="quote-meta">P1 · 08:12</div>
+                    <div class="quote-text">"The worst part about automatic categorization is when it gets it wrong in a really personal way. Like it tagged my pharmacy purchase as 'entertainment' and I felt judged by my own app. I don't want my budgeting tool making assumptions about my life."</div>
+                </div>
+
+                <div class="source-quote" data-quote="3">
+                    <div class="quote-meta">P7 · 23:18</div>
+                    <div class="quote-text">"Budgets make me feel guilty about every single purchase. I want to know what I can afford to spend freely, not what I need to restrict myself from. Frame it as empowerment, not limitation."</div>
+                </div>
+
+                <div class="source-quote" data-quote="4">
+                    <div class="quote-meta">P2 · 15:33</div>
+                    <div class="quote-text">"I need to know exactly what data you're reading from my bank account. Not just 'transaction history' but literally show me the raw data you're accessing. Privacy policies are completely useless - show me the actual information."</div>
+                </div>
+
+                <div class="source-quote" data-quote="5">
+                    <div class="quote-meta">P5 · 19:07</div>
+                    <div class="quote-text">"The app should just automatically know if I'm buying groceries versus toiletries when I shop at Target. I shouldn't have to manually categorize every transaction - that's what computers are for."</div>
+                </div>
+
+                <div class="source-quote" data-quote="6">
+                    <div class="quote-meta">P4 · 11:29</div>
+                    <div class="quote-text">"Every time I connect a new account, I want explicit consent for each piece of data. Don't just say 'we access your financial information' - tell me you're reading my balance, transaction history, and account names. Be specific."</div>
+                </div>
+
+                <div class="source-quote" data-quote="7">
+                    <div class="quote-meta">P6 · 16:54</div>
+                    <div class="quote-text">"Rigid savings goals make me want to give up entirely. Life happens - I had a medical emergency last month and couldn't hit my target. Let me adjust my goals as circumstances change without feeling like I've failed."</div>
+                </div>
+
+                <div class="source-quote" data-quote="8">
+                    <div class="quote-meta">P8 · 21:41</div>
+                    <div class="quote-text">"I never actually look at the dollar amounts in my spending reports. The graph tells me everything I need to know - am I trending up or down? That's all that matters for my day-to-day decisions."</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="pattern-callout">
+            <h3>Pattern Analysis</h3>
+            <div class="pattern-line"><strong>Why this works:</strong> Bidirectional traceability builds trust in synthesis by making source-insight connections explicit and verifiable.</div>
+            <div class="pattern-line"><strong>Where it breaks:</strong> Scales poorly beyond 20-30 quotes per board; connections become visually overwhelming without hierarchical grouping.</div>
+            <div class="pattern-line"><strong>Next cut:</strong> Add quote clustering, insight confidence scoring, and export to research artifact formats (Miro, Figma, PDF).</div>
+        </div>
+    </div>
+
+    <script>
+        // Track active highlights
+        let activeInsight = null;
+        let activeQuote = null;
+
+        // Insight-to-quotes mapping
+        const insightQuoteMap = {
+            1: [1, 3, 5],
+            2: [2, 4, 6], 
+            3: [1, 2, 7],
+            4: [3, 8],
+            5: [4, 5, 6],
+            6: [7, 8]
+        };
+
+        // Quote-to-insights mapping (reverse lookup)
+        const quoteInsightMap = {};
+        Object.keys(insightQuoteMap).forEach(insight => {
+            insightQuoteMap[insight].forEach(quote => {
+                if (!quoteInsightMap[quote]) {
+                    quoteInsightMap[quote] = [];
+                }
+                quoteInsightMap[quote].push(parseInt(insight));
+            });
+        });
+
+        function clearAllHighlights() {
+            document.querySelectorAll('.insight-card').forEach(card => {
+                card.classList.remove('highlighted');
+            });
+            document.querySelectorAll('.source-quote').forEach(quote => {
+                quote.classList.remove('highlighted');
+            });
+            activeInsight = null;
+            activeQuote = null;
+        }
+
+        function highlightFromInsight(insightId) {
+            clearAllHighlights();
+            
+            if (activeInsight === insightId) {
+                return; // Toggle off if same insight clicked
+            }
+            
+            activeInsight = insightId;
+            
+            // Highlight the insight card
+            const insightCard = document.querySelector(`[data-insight="${insightId}"]`);
+            insightCard.classList.add('highlighted');
+            
+            // Highlight associated quotes
+            const quotes = insightQuoteMap[insightId];
+            quotes.forEach(quoteId => {
+                const quote = document.querySelector(`[data-quote="${quoteId}"]`);
+                quote.classList.add('highlighted');
+            });
+        }
+
+        function highlightFromQuote(quoteId) {
+            clearAllHighlights();
+            
+            if (activeQuote === quoteId) {
+                return; // Toggle off if same quote clicked
+            }
+            
+            activeQuote = quoteId;
+            
+            // Highlight the quote
+            const quote = document.querySelector(`[data-quote="${quoteId}"]`);
+            quote.classList.add('highlighted');
+            
+            // Highlight associated insights
+            const insights = quoteInsightMap[quoteId];
+            insights.forEach(insightId => {
+                const insightCard = document.querySelector(`[data-insight="${insightId}"]`);
+                insightCard.classList.add('highlighted');
+            });
+        }
+
+        // Event listeners
+        document.querySelectorAll('.insight-card').forEach(card => {
+            card.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const insightId = parseInt(card.dataset.insight);
+                highlightFromInsight(insightId);
+            });
+        });
+
+        document.querySelectorAll('.source-quote').forEach(quote => {
+            quote.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const quoteId = parseInt(quote.dataset.quote);
+                highlightFromQuote(quoteId);
+            });
+        });
+
+        // Clear highlights when clicking empty space
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.insight-card') && !e.target.closest('.source-quote')) {
+                clearAllHighlights();
+            }
+        });
+
+        // Prevent sources toggle from triggering card click
+        document.querySelectorAll('.sources-toggle').forEach(toggle => {
+            toggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+        });
+    </script>
+</body>
+</html>

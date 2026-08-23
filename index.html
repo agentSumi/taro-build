@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marginalia — reading-as-primary-action grounded canvas · probe v0</title>
+<style>
+:root {
+  --bg:           #eeeade;
+  --surface:      #f8f6ee;
+  --surface-2:    #e2ddcc;
+  --ink:          #201f1a;
+  --ink-muted:    #6b6759;
+  --ink-faint:    #948f7d;
+  --line:         #d8d2bd;
+  --accent:       #a9791f;
+  --accent-soft:  #e9dcb8;
+  --accent2:      #2f6e68;
+  --accent2-soft: #d8e6e3;
+  --flag:         #a1462e;
+  --flag-soft:    #f1ddd4;
+  --code-bg:      #1c1b16;
+  --code-ink:     #eee8d4;
+  --shadow:       0 1px 2px rgba(32,31,26,0.06), 0 8px 24px -12px rgba(32,31,26,0.18);
+  --radius:       12px;
+  --radius-sm:    8px;
+  --radius-pill:  999px;
+  --doc-w:        68ch;
+  --shell-w:      1000px;
+  --font-body:    -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-mono:    ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16150f;
+    --surface: #1d1c15;
+    --surface-2: #25241c;
+    --ink: #ece7d8;
+    --ink-muted: #b6b09c;
+    --ink-faint: #8a8472;
+    --line: #3a3829;
+    --accent: #dba53f;
+    --accent-soft: #4d3d1f;
+    --accent2: #5fb0a8;
+    --accent2-soft: #1f3a37;
+    --flag: #e2795c;
+    --flag-soft: #4a2820;
+    --code-bg: #0e0d09;
+    --code-ink: #e6dfca;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+body { line-height: 1.6; -webkit-font-smoothing: antialiased; }
+.shell { max-width: var(--shell-w); margin: 0 auto; padding: 32px 24px 96px; }
+header.eyebrow {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em;
+  color: var(--ink-muted); text-transform: uppercase;
+}
+header.eyebrow .dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--accent2);
+  display: inline-block;
+}
+h1 {
+  font-size: 32px; line-height: 1.2; margin: 12px 0 6px;
+  font-weight: 600; letter-spacing: -0.01em;
+}
+.subtitle {
+  font-family: var(--font-mono); font-size: 13px;
+  color: var(--ink-muted); margin-bottom: 24px;
+}
+.meta-block {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px 20px; background: var(--surface);
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 20px;
+  margin-bottom: 28px; box-shadow: var(--shadow);
+}
+.meta-block .meta-item { font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); }
+.meta-block .meta-item b { display: block; color: var(--ink); font-size: 13px; margin-top: 2px; font-weight: 600; }
+.layout {
+  display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px;
+}
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+.panel {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface); padding: 20px 22px;
+  box-shadow: var(--shadow);
+}
+.panel h2.sec {
+  font-size: 12px; font-weight: 600; letter-spacing: .08em;
+  color: var(--ink-faint); text-transform: uppercase;
+  margin: 0 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
+}
+.transcript { font-size: 15px; line-height: 1.85; max-width: var(--doc-w); }
+.transcript .line { position: relative; padding: 4px 8px; border-radius: var(--radius-sm); }
+.transcript .line .pid {
+  font-family: var(--font-mono); font-size: 11px;
+  color: var(--ink-faint); letter-spacing: .04em;
+  margin-right: 10px;
+}
+.transcript .line .quote-text { color: var(--ink); }
+.transcript .line.linked {
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+  transition: background 0.3s ease;
+}
+.transcript .line.linked-strong {
+  background: var(--accent2-soft);
+  border-left: 3px solid var(--accent2);
+  padding-left: 10px;
+}
+.transcript .line.linked-flag {
+  background: var(--flag-soft);
+  border-left: 3px solid var(--flag);
+  padding-left: 10px;
+}
+.transcript .line .inline-cite {
+  font-family: var(--font-mono); font-size: 10px;
+  color: var(--accent2); margin-left: 6px;
+  cursor: pointer; text-decoration: underline dotted;
+}
+.paste-area {
+  width: 100%; min-height: 100px; padding: 12px;
+  font-family: var(--font-mono); font-size: 12px; line-height: 1.5;
+  border: 1px dashed var(--line); border-radius: var(--radius-sm);
+  background: var(--surface-2); color: var(--ink);
+  resize: vertical; margin-bottom: 12px;
+}
+.paste-area:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.controls { display: flex; gap: 8px; margin-bottom: 24px; }
+.btn {
+  font-family: var(--font-mono); font-size: 12px;
+  padding: 8px 14px; border-radius: var(--radius-sm);
+  border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); cursor: pointer;
+  transition: background 0.15s ease;
+}
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.btn.primary:hover { background: #94671a; }
+.btn.ghost { background: transparent; }
+.insight {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 16px; margin-bottom: 14px;
+  background: var(--surface); transition: border-color 0.15s ease, background 0.15s ease;
+  cursor: pointer;
+}
+.insight:hover { border-color: var(--accent); }
+.insight.active { border-color: var(--accent); background: var(--accent-soft); }
+.insight .insight-headline { font-size: 14px; font-weight: 600; margin: 0 0 8px; color: var(--ink); }
+.insight .insight-meta {
+  font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.insight .chip {
+  font-family: var(--font-mono); font-size: 10px;
+  padding: 2px 8px; border-radius: var(--radius-pill);
+  text-transform: uppercase; letter-spacing: .04em;
+}
+.chip.grounded { background: var(--accent2-soft); color: var(--accent2); }
+.chip.ungrounded { background: var(--flag-soft); color: var(--flag); }
+.chip.tag { background: var(--surface-2); color: var(--ink-muted); }
+.insight .evidence {
+  font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted);
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line);
+}
+.insight .evidence li { margin: 2px 0; }
+.probe-banner {
+  font-family: var(--font-mono); font-size: 11px;
+  text-transform: uppercase; letter-spacing: .06em;
+  background: var(--flag-soft); color: var(--flag);
+  padding: 10px 14px; border-radius: var(--radius-sm);
+  border-left: 3px solid var(--flag);
+  margin-bottom: 20px;
+}
+.pattern-callout {
+  margin-top: 32px; padding: 16px 20px;
+  background: var(--code-bg); color: var(--code-ink);
+  border-radius: var(--radius); font-family: var(--font-mono); font-size: 12px;
+  line-height: 1.7;
+}
+.pattern-callout h3 {
+  font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--accent); margin: 0 0 10px;
+}
+.pattern-callout p { margin: 8px 0; }
+.colophon {
+  margin-top: 40px; font-family: var(--font-mono); font-size: 11px;
+  color: var(--ink-faint); line-height: 1.7;
+  border-top: 1px solid var(--line); padding-top: 16px;
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header class="eyebrow">
+    <span class="dot"></span>
+    <span>A1 · γ variant · probe v0</span>
+  </header>
+
+  <h1>Marginalia</h1>
+  <div class="subtitle">read the transcript first · insights grow inline · every claim binds back to its source</div>
+
+  <div class="meta-block">
+    <div class="meta-item">SHAPE<b>(a) SaaS · UX researcher grounded canvas</b></div>
+    <div class="meta-item">METAPHOR<b>reading + marginalia (not board)</b></div>
+    <div class="meta-item">VARIANT<b>single concept, not pair</b></div>
+    <div class="meta-item">COST<b>$0.00</b></div>
+  </div>
+
+  <div class="probe-banner">
+    ⚠ probe, not product — paste a real transcript below to see insights reattach, refresh to reset. No LLM call. Static seed.
+  </div>
+
+  <div class="controls">
+    <textarea id="paste" class="paste-area" placeholder="Paste a transcript here (lines like [P01 · 00:42] text). Click Load to re-render."></textarea>
+    <button id="loadBtn" class="btn primary">Load transcript</button>
+    <button id="resetBtn" class="btn ghost">Reset</button>
+  </div>
+
+  <div class="layout">
+
+    <div class="panel">
+      <h2 class="sec">01 · Transcript (read this first)</h2>
+      <div class="transcript">
+<div class="line linked-strong" id="line-P01-00:42" data-pid="P01" data-ts="00:42"><span class="pid">P01 · 00:42</span><span class="quote-text">I think the biggest thing is that I just don't trust myself to stick with it. Like, every January I start a new budget, and by March it's gone. I have a spreadsheet. I never open it. The app notifications just become noise after a week.</span><span class="inline-cite" data-insight="i8">→ i8</span></div>
+<div class="line"><span class="quote-text"></span></div>
+<div class="line linked-flag" id="line-P01-03:18" data-pid="P01" data-ts="03:18"><span class="pid">P01 · 03:18</span><span class="quote-text">What I actually want is something that doesn't make me feel guilty when I overspend. The current apps are so... shame-y. "You went over budget on dining!" Like, thank you, I know, I was there.</span><span class="inline-cite" data-insight="i1">→ i1</span></div>
+<div class="line"><span class="quote-text"></span></div>
+<div class="line linked-flag" id="line-P02-01:15" data-pid="P02" data-ts="01:15"><span class="pid">P02 · 01:15</span><span class="quote-text">I share finances with my partner but the apps are single-user. We've tried two shared ones and both made us argue more, not less. One of them showed my partner exactly what I spent on a gift for them before the birthday. That was bad.</span><span class="inline-cite" data-insight="i2">→ i2</span></div>
+<div class="line"><span class="quote-text"></span></div>
+<div class="line linked-flag" id="line-P03-00:58" data-pid="P03" data-ts="00:58"><span class="pid">P03 · 00:58</span><span class="quote-text">Honestly, I don't know what I'm saving for. The app asks me to set goals and I just... pick the first one. $5,000 emergency fund. Yeah, sure. Why not. I never check it again.</span><span class="inline-cite" data-insight="i3">→ i3</span></div>
+<div class="line"><span class="quote-text"></span></div>
+<div class="line linked-strong" id="line-P03-06:42" data-pid="P03" data-ts="06:42"><span class="pid">P03 · 06:42</span><span class="quote-text">The category budgets don't match my life. I don't spend in clean categories. I bought a lamp, a book, and a plant in the same trip — three different "categories" but it was one decision. The app counted them as three budget violations.</span><span class="inline-cite" data-insight="i4">→ i4</span></div>
+<div class="line"><span class="quote-text"></span></div>
+<div class="line linked-strong" id="line-P04-02:05" data-pid="P04" data-ts="02:05"><span class="pid">P04 · 02:05</span><span class="quote-text">I want to see my money as a story, not a ledger. Like — last month I went through a career change. The numbers are all over the place but I want to understand what happened, not just that it happened.</span><span class="inline-cite" data-insight="i5">→ i5</span></div>
+<div class="line"><span class="quote-text"></span></div>
+<div class="line linked-strong" id="line-P04-04:30" data-pid="P04" data-ts="04:30"><span class="pid">P04 · 04:30</span><span class="quote-text">Graphs are fine but they don't help me decide. I want to be able to ask "should I take this contract?" and have the app actually answer with my numbers, not generic financial advice.</span><span class="inline-cite" data-insight="i5">→ i5</span></div>
+<div class="line"><span class="quote-text"></span></div>
+<div class="line linked-strong" id="line-P05-01:50" data-pid="P05" data-ts="01:50"><span class="pid">P05 · 01:50</span><span class="quote-text">I tried YNAB four times. The methodology is great. The interface is a spreadsheet with extra steps. I want the methodology without the spreadsheet.</span><span class="inline-cite" data-insight="i4">→ i4</span></div>
+<div class="line"><span class="quote-text"></span></div>
+<div class="line linked-strong" id="line-P06-00:30" data-pid="P06" data-ts="00:30"><span class="pid">P06 · 00:30</span><span class="quote-text">I gave up on budgeting apps. I check my bank account, I know roughly what's there. The apps add cognitive load without adding insight. The most useful thing any of them ever did was show me a pie chart once.</span><span class="inline-cite" data-insight="i8">→ i8</span></div>
+<div class="line"><span class="quote-text"></span></div>
+<div class="line linked-flag" id="line-P06-05:11" data-pid="P06" data-ts="05:11"><span class="pid">P06 · 05:11</span><span class="quote-text">Auto-categorisation is mostly wrong. It called a refund from a friend "miscellaneous income" which made me think I had more money than I did. I made a decision based on wrong data.</span><span class="inline-cite" data-insight="i6">→ i6</span></div>
+<div class="line"><span class="quote-text"></span></div>
+<div class="line linked-flag" id="line-P07-02:22" data-pid="P07" data-ts="02:22"><span class="pid">P07 · 02:22</span><span class="quote-text">What would actually help is if the app learned what I *don't* care to track. I don't care about cash spending under $20. I care a lot about subscriptions because they bleed me. Different weights, not one-size-fits-all.</span><span class="inline-cite" data-insight="i7">→ i7</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 class="sec">02 · Insights (click to jump back)</h2>
+
+        <div class="insight" data-id="i1" data-grounding="weak">
+          <h4 class="insight-headline">Researchers feel shame, not insight, when over-budget notifications fire</h4>
+          <div class="insight-meta">
+            <span class="chip ungrounded">needs grounding</span>
+            <span class="chip tag">emotional-design</span>
+            <span class="chip tag">1 quote</span>
+          </div>
+          <ul class="evidence"><li>P01 · 03:18 — "What I actually want is something that doesn't make me feel guilty when I overspend. The c…"</li></ul>
+        </div>
+
+        <div class="insight" data-id="i2" data-grounding="weak">
+          <h4 class="insight-headline">Shared-finance apps create new conflicts instead of resolving them</h4>
+          <div class="insight-meta">
+            <span class="chip ungrounded">needs grounding</span>
+            <span class="chip tag">shared-households</span>
+            <span class="chip tag">1 quote</span>
+          </div>
+          <ul class="evidence"><li>P02 · 01:15 — "I share finances with my partner but the apps are single-user. We've tried two shared ones…"</li></ul>
+        </div>
+
+        <div class="insight" data-id="i3" data-grounding="weak">
+          <h4 class="insight-headline">Goal-setting in budgeting apps is performative, not reflective</h4>
+          <div class="insight-meta">
+            <span class="chip ungrounded">needs grounding</span>
+            <span class="chip tag">goal-design</span>
+            <span class="chip tag">1 quote</span>
+          </div>
+          <ul class="evidence"><li>P03 · 00:58 — "The app asks me to set goals and I just... pick the first one. $5,000 emergency fund. Yeah…"</li></ul>
+        </div>
+
+        <div class="insight" data-id="i4" data-grounding="strong">
+          <h4 class="insight-headline">Category budgets impose a structure that doesn't match how people actually decide</h4>
+          <div class="insight-meta">
+            <span class="chip grounded">grounded</span>
+            <span class="chip tag">envelope-methodology</span>
+            <span class="chip tag">2 quotes</span>
+          </div>
+          <ul class="evidence"><li>P03 · 06:42 — "The category budgets don't match my life. I don't spend in clean categories. I bought a la…"</li><li>P05 · 01:50 — "I tried YNAB four times. The methodology is great. The interface is a spreadsheet with ext…"</li></ul>
+        </div>
+
+        <div class="insight" data-id="i5" data-grounding="strong">
+          <h4 class="insight-headline">Researchers want a story, not a ledger — decision context, not just transactions</h4>
+          <div class="insight-meta">
+            <span class="chip grounded">grounded</span>
+            <span class="chip tag">narrative-over-ledger</span>
+            <span class="chip tag">2 quotes</span>
+          </div>
+          <ul class="evidence"><li>P04 · 02:05 — "I want to see my money as a story, not a ledger. The numbers are all over the place but I …"</li><li>P04 · 04:30 — "I want to be able to ask "should I take this contract?" and have the app actually answer w…"</li></ul>
+        </div>
+
+        <div class="insight" data-id="i6" data-grounding="weak">
+          <h4 class="insight-headline">Auto-categorisation failures are high-stakes — wrong data drives wrong decisions</h4>
+          <div class="insight-meta">
+            <span class="chip ungrounded">needs grounding</span>
+            <span class="chip tag">auto-tagging-risk</span>
+            <span class="chip tag">1 quote</span>
+          </div>
+          <ul class="evidence"><li>P06 · 05:11 — "It called a refund from a friend "miscellaneous income" which made me think I had more mon…"</li></ul>
+        </div>
+
+        <div class="insight" data-id="i7" data-grounding="weak">
+          <h4 class="insight-headline">Granularity is a feature, not a bug — researchers want different weights per category</h4>
+          <div class="insight-meta">
+            <span class="chip ungrounded">needs grounding</span>
+            <span class="chip tag">adaptive-granularity</span>
+            <span class="chip tag">1 quote</span>
+          </div>
+          <ul class="evidence"><li>P07 · 02:22 — "What would actually help is if the app learned what I don't care to track. I don't care ab…"</li></ul>
+        </div>
+
+        <div class="insight" data-id="i8" data-grounding="strong">
+          <h4 class="insight-headline">Researchers abandon tools that add cognitive load without adding insight</h4>
+          <div class="insight-meta">
+            <span class="chip grounded">grounded</span>
+            <span class="chip tag">abandonment-pattern</span>
+            <span class="chip tag">2 quotes</span>
+          </div>
+          <ul class="evidence"><li>P06 · 00:30 — "I gave up on budgeting apps. I check my bank account, I know roughly what's there. The app…"</li><li>P01 · 00:42 — "I have a spreadsheet. I never open it. The app notifications just become noise after a wee…"</li></ul>
+        </div>
+    </div>
+
+  </div>
+
+  <div class="pattern-callout">
+    <h3>// why this metaphor</h3>
+    <p>A1.1 / A1.2 shared the same root metaphor: the spatial board. Kim's critique: familiarity, not innovation.</p>
+    <p>γ swaps the metaphor: <em>reading</em> is the primary action. The system reads with you and underscores candidate insights inline (NotebookLM meets Atlas). The board is a secondary view, not the canvas.</p>
+    <p>What γ tests: does "insight grows as I read" feel like a tool a researcher would <em>want</em> to use? If no, that's evidence A1 itself is soft (per canon honest flag on UX-researcher WTP) and Shape 1 should be parked.</p>
+    <p>What γ does NOT test: LLM extraction quality, real persistence, multi-user, billing. Those are different builds.</p>
+  </div>
+
+  <div class="colophon">
+    A1 · γ · built 2026-08-23 · SAV9 tokens · ~/taro-build/a1-g-quote-first/index.html
+  </div>
+
+</div>
+<script>
+const insights = document.querySelectorAll('.insight');
+const lines = document.querySelectorAll('.transcript .line');
+
+insights.forEach(card => {
+  card.addEventListener('click', e => {
+    e.stopPropagation();
+    // clear active state
+    insights.forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+    // find evidence lines
+    const id = card.dataset.id;
+    const cardEvidence = card.querySelectorAll('.evidence li');
+    if (!cardEvidence.length) return;
+    // grab first pid+ts from evidence text
+    const m = cardEvidence[0].textContent.match(/(P\d+)\s*·\s*([\d:]+)/);
+    if (!m) return;
+    const targetId = `line-${m[1]}-${m[2]}`;
+    const target = document.getElementById(targetId);
+    if (!target) return;
+    // flash highlight
+    lines.forEach(l => l.style.outline = '');
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    target.style.outline = '3px solid var(--accent)';
+    target.style.outlineOffset = '4px';
+    setTimeout(() => { target.style.outline = ''; }, 1800);
+  });
+});
+
+// inline-cite: click the small → i1 tag inside a transcript line
+document.querySelectorAll('.inline-cite').forEach(c => {
+  c.addEventListener('click', e => {
+    e.stopPropagation();
+    const id = c.dataset.insight;
+    const target = document.querySelector(`.insight[data-id="${id}"]`);
+    if (target) target.click();
+  });
+});
+
+// paste-transcript → reload with new text (no real LLM; just re-render same seed if blank)
+document.getElementById('loadBtn').addEventListener('click', () => {
+  const ta = document.getElementById('paste');
+  const txt = ta.value.trim();
+  if (!txt) return;
+  const cont = document.querySelector('.transcript');
+  // simple line renderer (preserves P# · mm:ss if present, else plain)
+  cont.innerHTML = txt.split('\n').map(line => {
+    const m = line.match(/^\[(P\d+)\s*·\s*([\d:]+)\]\s*(.*)$/);
+    if (m) {
+      return `<div class="line" id="line-${m[1]}-${m[2]}" data-pid="${m[1]}" data-ts="${m[2]}"><span class="pid">${m[1]} · ${m[2]}</span><span class="quote-text">${m[3]}</span></div>`;
+    }
+    return `<div class="line"><span class="quote-text">${line}</span></div>`;
+  }).join('');
+  cont.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  location.reload();
+});
+</script>
+</body>
+</html>
